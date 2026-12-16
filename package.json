@@ -1,5 +1,5 @@
 {
-  "name": "symlab-fsm",
+  "name": "@fhr-den/symlab-fsm",
   "private": false,
   "version": "0.1.0",
   "description": "UML state machines in TypeScript, with a microwave example, a browser teaching lab and readability tools. Every command runs from this folder.",
@@ -17,7 +17,9 @@
     "format:check": "prettier --config tools/prettier.config.mjs --check \"**/*.{ts,mjs,css,html,md}\"",
     "lab:check": "node tools/lab.mjs --build && node tools/check-lab.mjs",
     "check:imports": "node tools/check-imports.mjs",
-    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check"
+    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
@@ -30,5 +32,21 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.2"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "assets"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,4 +1,5 @@
 node_modules/
+dist/
 _oldcode/
 # This runtime directory contains library source, not generated runtime data.
 # Override the repository-wide runtime/ rule so future engine files are tracked.
