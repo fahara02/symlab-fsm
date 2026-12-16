@@ -86,6 +86,8 @@ export interface Snapshot<C, E extends ErrorInfo = ErrorInfo> {
   readonly status: Status;
   readonly context: Immutable<C>;
   readonly revision: number;
+  /** How many events are waiting behind the step being performed right now. */
+  readonly waiting: number;
 }
 
 /** Told about every completed step. A listener cannot change the step; your own error objects in it are passed on as they are. */

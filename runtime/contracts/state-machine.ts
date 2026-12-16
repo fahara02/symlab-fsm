@@ -24,6 +24,9 @@ export type SendArguments<P> = [P] extends [void]
   ? [payload?: undefined, options?: SendOptions]
   : [payload: P, options?: SendOptions];
 
+/** The payload an event carries for `can`: no argument for an event without data, one for one with data. */
+export type CanArguments<P> = [P] extends [void] ? [payload?: undefined] : [payload: P];
+
 /** A running machine: what it can be asked, and how it can be watched. */
 export interface StateMachine<C, E extends ErrorInfo = ErrorInfo> {
   readonly name: string;
@@ -38,6 +41,12 @@ export interface StateMachine<C, E extends ErrorInfo = ErrorInfo> {
    *   send(start, undefined, { key })     options always come after the data slot
    */
   send<P>(event: SignalEvent<P>, ...rest: SendArguments<P>): Promise<StepAnswer<C, E>>;
+  /**
+   * Asks whether `send` would accept this event now, without running anything. Answers
+   * `ok(true)` when a rule would fire, or the same refusal `send` would give (including
+   * `rejectedBy` for a guard refusal). Guards may be async, and the answer is only true now.
+   */
+  can<P>(event: SignalEvent<P>, ...payload: CanArguments<P>): Promise<Result<boolean, E | FsmError>>;
   /** The machine as it was after its last completed step. Never shows a step half done. */
   snapshot(): Snapshot<C, E>;
   /** Calls `listener` after every completed step. Returns a function that unsubscribes. */

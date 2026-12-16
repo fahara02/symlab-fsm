@@ -27,6 +27,16 @@ export class WorkQueue<Job> {
     this.#rescue = rescue;
   }
 
+  /** How many jobs are waiting behind the one being performed (the gauge in snapshot().waiting). */
+  get waiting(): number {
+    return this.#waiting.length - this.#next;
+  }
+
+  /** Whether a job is being performed right now. */
+  get busy(): boolean {
+    return this.#busy;
+  }
+
   /** Adds job at the back of the queue, and starts working if idle. */
   push(job: Job): void {
     this.#waiting.push(job);

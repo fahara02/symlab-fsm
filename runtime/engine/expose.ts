@@ -20,6 +20,7 @@ export function expose<C, E extends ErrorInfo>(machine: Machine<C, E>): StateMac
     start: () => machine.start(),
     stop: () => machine.stop(),
     send: (event, ...rest) => machine.send(event, ...rest),
+    can: (event, ...payload) => machine.can(event, ...payload),
     snapshot: () => machine.snapshot(),
     subscribe: (listener) => machine.subscribe(listener),
     describe: () => machine.describe(),

@@ -29,69 +29,36 @@
  */
 import { digest, fingerprint } from "../../core/data/fingerprint.js";
 import type { Immutable } from "../../core/data/immutable.js";
-import {
-  done,
-  type ErrorInfo,
-  type FsmError,
-  fsmError,
-  type FsmErrorCode,
-  isFsmError,
-  ok,
-  type Result,
-} from "../../core/result.js";
+import { done, type ErrorInfo, type FsmError, fsmError, isFsmError, ok, type Result } from "../../core/result.js";
 import { EMPTY } from "../../core/support/empty.js";
-import { andThen, type Eventually, isPending, isThenable } from "../../core/support/eventually.js";
+import { andThen, type Eventually, isPending } from "../../core/support/eventually.js";
 import { inWords } from "../../core/support/in-words.js";
-import { handleRejection } from "../../core/support/settled.js";
 import type { Action, State } from "../../model/behaviour.js";
 import { Event, type SignalEvent } from "../../model/events/event.js";
 import type { TimeEvent } from "../../model/events/time-event.js";
 import { nameOrFallback } from "../../model/name-or-fallback.js";
 import type { AnyTransition } from "../../model/transitions/transition.js";
 import type { Description } from "../../describe/description.js";
+import type { ListenerErrorHandler } from "../contracts/options.js";
 import type { ReceiptStore } from "../contracts/receipt-store.js";
-import type { Failure, Listener, Phase, Snapshot, Status, Step, StepAnswer, StepKind } from "../contracts/report.js";
-import type { Scheduler } from "../contracts/scheduler.js";
-import type { SendArguments, StateMachine } from "../contracts/state-machine.js";
+import type { Failure, Listener, Phase, Snapshot, Status, Step, StepAnswer } from "../contracts/report.js";
+import type { CanArguments, SendArguments, StateMachine } from "../contracts/state-machine.js";
 import type { Deadline } from "../time/deadline.js";
 import { StateTimers, timeEventLabel } from "../time/state-timers.js";
 import { defaultReceipts } from "../receipts/memory-receipts.js";
 import { runOnce } from "../receipts/once.js";
-import type { Command } from "./commands.js";
+import { assertEveryCommandHandled, type Command, type StepRecord } from "./commands.js";
 import type { RaiseChannel, StepScope } from "./draft-scope.js";
 import { type FollowerLink, type FollowPairing, type Notice, stepFollowers } from "./follow.js";
+import { tell } from "./listeners.js";
+import type { MachineParts } from "./parts.js";
 import type { Plan } from "./plan.js";
 import { WorkQueue } from "./queue.js";
+import { isRefusal } from "./refusal.js";
 import { readRequest } from "./request.js";
 import { selectTransition } from "./select.js";
+import { startPosition, type RestoredStart } from "./start-position.js";
 import { StepWork } from "./work.js";
-
-/** Everything a machine is built from, already checked by runtime/build/. */
-export interface MachineParts<C, E extends ErrorInfo> {
-  readonly name: string;
-  readonly initial: State<C, E>;
-  /** A frozen copy of the starting data. */
-  readonly data: Immutable<C>;
-  /** The transitions, indexed (runtime/engine/plan.ts); shared by machines built from the same list. */
-  readonly plan: Plan<C, E>;
-  readonly scheduler: Scheduler;
-  readonly timeoutMs: number;
-  /** The store for keyed requests; when not given, an in-memory one is made on first use. */
-  readonly receipts: ReceiptStore<Step<C, E>> | undefined;
-  /** Builds the description; called once, the first time `describe()` is asked. */
-  readonly describe: () => Description;
-}
-
-/** Everything about a finished step that `#complete` records. */
-interface StepRecord<C, E extends ErrorInfo> {
-  readonly kind: StepKind;
-  readonly event: Event<unknown>;
-  readonly payload: unknown;
-  readonly from: State<C, E>;
-  readonly to: State<C, E>;
-  readonly transition: AnyTransition<C, E> | null;
-  readonly work: StepWork<C, E>;
-}
 
 /** The event shown to the entry actions that run when a machine starts. */
 const started = new Event<unknown>("Machine started");
@@ -135,6 +102,12 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   #description: Description | undefined;
   readonly #deadline: Deadline;
   readonly #timers: StateTimers;
+  readonly #maxWaiting: number;
+  readonly #onListenerError: ListenerErrorHandler<C, E> | undefined;
+  /** True until a restored machine is either started (a no-op resume) or used. */
+  #restoredStart = false;
+  /** True while a step's asynchronous work is still pending; a new send would really wait. */
+  #waitingForStep = false;
   #receipts: ReceiptStore<Step<C, E>> | undefined;
   /** A digest of this machine's model (names of its states, events, guards, actions), made on the first keyed request. */
   #modelDigest: string | undefined;
@@ -159,12 +132,18 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   readonly #raising: RaiseChannel;
 
   constructor(parts: MachineParts<C, E>) {
+    const start = startPosition(parts);
     this.name = parts.name;
-    this.#state = parts.initial;
-    this.#data = parts.data;
+    this.#state = start.state;
+    this.#data = start.data;
+    this.#revision = start.revision;
+    this.#status = start.status;
+    this.#restoredStart = start.restoredStart;
     this.#plan = parts.plan;
     this.#describe = parts.describe;
     this.#deadline = { scheduler: parts.scheduler, ms: parts.timeoutMs };
+    this.#maxWaiting = parts.maxWaiting;
+    this.#onListenerError = parts.onListenerError;
     this.#timers = new StateTimers(
       parts.scheduler,
       (event, visit) => this.#queue.push({ kind: "time", event, visit }),
@@ -185,6 +164,7 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
         }),
     };
     this.#snapshot = this.#takeSnapshot();
+    if (parts.restore) this.#armRestore(parts.restore);
   }
 
   /**
@@ -210,10 +190,41 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   send<P>(event: SignalEvent<P>, ...rest: SendArguments<P>): Promise<StepAnswer<C, E>> {
     const request = readRequest(this.name, this.#plan.events, event, rest);
     if (!request.ok) return Promise.resolve(request);
+    const waiting = this.#queue.waiting;
+    const wouldWait = this.#waitingForStep || waiting > 0;
+    if (this.#maxWaiting !== Infinity && wouldWait && waiting >= this.#maxWaiting) {
+      return Promise.resolve(this.#queueFull(request.value.event.name));
+    }
     return new Promise((reply) => this.#queue.push({ kind: "send", request: request.value, reply }));
   }
 
+  /** Asks whether `send` would accept this event now, without running anything or changing the machine. */
+  async can<P>(event: SignalEvent<P>, ...payload: CanArguments<P>): Promise<Result<boolean, E | FsmError>> {
+    const request = readRequest(this.name, this.#plan.events, event, payload);
+    if (!request.ok) return request;
+    const notReady = this.#notRunning();
+    if (notReady) return notReady;
+    const arrival = {
+      machine: this.name,
+      state: this.#state,
+      data: this.#data,
+      event: request.value.event,
+      payload: request.value.payload,
+    };
+    const picked = selectTransition(
+      this.#plan.transitionsFor(this.#state, request.value.event),
+      arrival,
+      this.#deadline,
+    );
+    const chosen = isPending(picked) ? await picked : picked;
+    if (!chosen.ok) return chosen;
+    return ok(true);
+  }
+
   snapshot(): Snapshot<C, E> {
+    const waiting = this.#queue.waiting;
+    // Kept, so that asking twice gives the same object: a React store compares them.
+    if (this.#snapshot.waiting !== waiting) this.#snapshot = Object.freeze({ ...this.#snapshot, waiting });
     return this.#snapshot;
   }
 
@@ -241,7 +252,7 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
 
   /** Whether a follower may still be added: only before this machine starts. */
   acceptsFollowers(): Result<void> {
-    if (this.#status === "idle") return done;
+    if (this.#status === "idle" || this.#restoredStart) return done;
     return fsmError("FOLLOW_INVALID", `Create followers of "${this.name}" before starting it.`, { machine: this.name });
   }
 
@@ -268,6 +279,7 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   // -------------------------------------------------------------------------------
 
   async #perform(command: Command<C, E>): Promise<void> {
+    if (command.kind !== "start") this.#restoredStart = false;
     switch (command.kind) {
       case "start":
         command.reply(await this.#start());
@@ -309,6 +321,10 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   // -------------------------------------------------------------------------------
 
   async #start(): Promise<StepAnswer<C, E>> {
+    if (this.#restoredStart) {
+      this.#restoredStart = false;
+      return this.#resumeStep();
+    }
     if (this.#status !== "idle") return this.#statusError(START_REFUSED[this.#status]);
     if (this.#unfollow !== undefined) {
       return fsmError("FOLLOW_INVALID", `"${this.name}" is a follower: it starts with the machine it follows.`, {
@@ -318,6 +334,34 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
     return this.#begin(this.#state, started);
   }
 
+  /** A restored machine is already running: start() resumes it without entry actions or a new revision. */
+  async #resumeStep(): Promise<StepAnswer<C, E>> {
+    const work = this.#newWork();
+    const followers = await stepFollowers(this.#followers, { state: this.#state, data: this.#data });
+    const step: Step<C, E> = Object.freeze({
+      machine: this.name,
+      kind: "start",
+      event: started,
+      payload: undefined,
+      from: this.#state,
+      to: this.#state,
+      transition: null,
+      revision: this.#revision,
+      ran: Object.freeze(work.ran),
+      failures: Object.freeze(work.failures),
+      followers,
+      replayed: false,
+    });
+    this.#tellListeners(step);
+    return Object.freeze(ok(step));
+  }
+
+  /** QUEUE_FULL: too many events are already waiting behind the running step. */
+  #queueFull(eventName: string): Result<never, FsmError> {
+    const message = `"${this.name}" is full: ${this.#maxWaiting} events are already waiting (maxWaiting).`;
+    return fsmError("QUEUE_FULL", message, { machine: this.name, state: this.#state.name, event: eventName });
+  }
+
   /** Enters the first state: its entry actions run, and its time events are armed. */
   #begin(first: State<C, E>, cause: Event<unknown>): Promise<StepAnswer<C, E>> {
     this.#status = "running";
@@ -325,7 +369,8 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
     const scope = this.#stepScope(cause, undefined, first, first);
     return this.#step(
       { kind: "start", event: cause, payload: undefined, from: first, to: first, transition: null },
-      (work) => andThen(work.run(scope, [first.entry, "entry"]), () => work.addFailures(this.#arrive(first))),
+      (work) =>
+        andThen(work.run(scope, [first.entry, "entry"]), () => work.addFailures(this.#arrive(first, work.data))),
     );
   }
 
@@ -408,7 +453,7 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
     return andThen(running, () => {
       this.#timers.leave();
       this.#state = to;
-      work.addFailures(this.#arrive(to));
+      work.addFailures(this.#arrive(to, work.data));
     });
   }
 
@@ -443,12 +488,18 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   }
 
   /** Arms a state's time events (or ends the machine in a final state). Returns what failed. */
-  #arrive(entered: State<C, E>): readonly Failure<E>[] {
+  #arrive(entered: State<C, E>, data: Immutable<C>): readonly Failure<E>[] {
     if (entered.final) {
       this.#status = "final";
       return EMPTY;
     }
-    return this.#timers.enter(this.#plan.timeEventsOf(entered));
+    return this.#timers.enter(this.#plan.timeEventsOf(entered), data);
+  }
+
+  /** Arms the restored state's time events afresh; entry actions never run on restore. */
+  #armRestore(restored: RestoredStart<C, E>): void {
+    const events = this.#plan.timeEventsOf(restored.state);
+    for (const failure of this.#timers.enter(events, restored.data)) this.#noteBetweenSteps(failure);
   }
 
   // -------------------------------------------------------------------------------
@@ -487,7 +538,14 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
   ): Promise<StepAnswer<C, E>> {
     const work = this.#newWork();
     const running = run(work);
-    if (isPending(running)) await running;
+    if (isPending(running)) {
+      this.#waitingForStep = true;
+      try {
+        await running;
+      } finally {
+        this.#waitingForStep = false;
+      }
+    }
     return this.#complete({ ...record, work });
   }
 
@@ -526,16 +584,20 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
       followers,
       replayed: false,
     });
-    // The list is rebuilt only after a change, once per step: subscribing costs the same whatever the count.
-    if (this.#listenersChanged) {
-      this.#listening = Object.freeze([...this.#listeners.values()]);
-      this.#listenersChanged = false;
-    }
-    for (const listener of this.#listening) tell(listener, step);
+    this.#tellListeners(step);
     // A follower starts and stops with the machine it follows: a final state ends them both.
     // Not awaited: a follower whose step waits on this machine must not hold this step up.
     if (this.#state.final) for (const follower of this.#followers) void follower.stop();
     return Object.freeze(ok(step));
+  }
+
+  /** Tells the listeners. Their list is rebuilt only after a change: subscribing costs the same whatever the count. */
+  #tellListeners(step: Step<C, E>): void {
+    if (this.#listenersChanged) {
+      this.#listening = Object.freeze([...this.#listeners.values()]);
+      this.#listenersChanged = false;
+    }
+    for (const listener of this.#listening) tell(listener, step, this.#onListenerError);
   }
 
   /** What every action of this step is shown, before its own draft of the data is added. */
@@ -551,6 +613,7 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
       status: this.#status,
       context: this.#data,
       revision: this.#revision,
+      waiting: this.#queue.waiting,
     });
   }
 
@@ -572,36 +635,5 @@ export class Machine<C, E extends ErrorInfo> implements StateMachine<C, E> {
       case "STOPPED":
         return fsmError(code, `"${this.name}" has been stopped.`, where);
     }
-  }
-}
-
-/** Makes a forgotten case a compile error: adding a kind of command without handling it fails `tsc`. */
-function assertEveryCommandHandled(command: never): void {
-  void command;
-}
-
-/** The answers that are a plain "no" for an event nobody waits for, not a failure to list. */
-const REFUSAL_CODES = Object.freeze([
-  "NO_TRANSITION",
-  "GUARD_REJECTED",
-  "FINAL_STATE",
-  "STOPPED",
-] as const satisfies readonly FsmErrorCode[]);
-
-/**
- * A plain "no" for an event nobody waits for: no transition, a guard said no, or the
- * machine has ended or stopped (an event raised on the step into a final state).
- */
-function isRefusal(error: ErrorInfo): boolean {
-  return isFsmError(error) && (REFUSAL_CODES as readonly FsmErrorCode[]).includes(error.code);
-}
-
-/** A listener is an observer; if it throws (now or later, as an async function), the step it observed still stands. */
-function tell<C, E extends ErrorInfo>(listener: Listener<C, E>, step: Step<C, E>): void {
-  try {
-    const returned: unknown = listener(step);
-    if (isThenable(returned)) handleRejection(returned);
-  } catch {
-    // Deliberately ignored: a broken observer must not break the machine it watches.
   }
 }

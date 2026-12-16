@@ -35,7 +35,20 @@ export class DataRefusal {
 }
 
 /** Deeper data is refused. Real contexts and payloads are a handful of levels deep. */
-const MAX_DEPTH = 64; // constant: part of the plain-data contract, the same on every host
+export const MAX_DEPTH = 64; // constant: part of the plain-data contract, the same on every host
+
+/** How many object levels a sealed value has (1 for an object holding only scalars); for depth checks. */
+const sealedHeights = new WeakMap<object, number>();
+
+/** The height of a value this walk sealed, or undefined for a value it did not make. */
+export function heightOfSealed(value: unknown): number | undefined {
+  return typeof value === "object" && value !== null ? sealedHeights.get(value) : undefined;
+}
+
+/** Records the height of an object a commit has just sealed. */
+export function rememberSealedHeight(value: object, height: number): void {
+  sealedHeights.set(value, height);
+}
 
 /** Takes in one value: its copy, or the DataRefusal saying why not. */
 export function walkValue(value: unknown, depth: number, seen: Set<object>): unknown {
@@ -65,13 +78,17 @@ function walkArray(items: unknown[], depth: number, seen: Set<object>): unknown 
   if (Reflect.ownKeys(items).length !== length + 1) return new DataRefusal("has holes or extra properties");
   seen.add(items);
   const copy: unknown[] = new Array<unknown>(length);
+  let height = 1;
   for (let index = 0; index < length; index++) {
     const item = walkProperty(items, String(index), depth, seen);
     if (item instanceof DataRefusal) return item.within(`[${index}]`);
     copy[index] = item;
+    height = Math.max(height, 1 + (heightOfSealed(item) ?? 0));
   }
   seen.delete(items);
-  return Object.freeze(copy);
+  Object.freeze(copy);
+  rememberSealedHeight(copy, height);
+  return copy;
 }
 
 /** One own property, which must hold a plain value: not a getter or setter, not hidden. */
@@ -102,6 +119,7 @@ function kindOf(value: object): string {
 function walkObject(source: Record<string, unknown>, depth: number, seen: Set<object>): unknown {
   seen.add(source);
   const copy: Record<string, unknown> = {};
+  let height = 1;
   // Every own key, at once: symbol and hidden keys are found here instead of slipping through.
   for (const key of Reflect.ownKeys(source)) {
     if (typeof key === "symbol") return new DataRefusal("has symbol keys");
@@ -110,7 +128,10 @@ function walkObject(source: Record<string, unknown>, depth: number, seen: Set<ob
     const item = walkProperty(source, key, depth, seen);
     if (item instanceof DataRefusal) return item.within(`.${key}`);
     copy[key] = item;
+    height = Math.max(height, 1 + (heightOfSealed(item) ?? 0));
   }
   seen.delete(source);
-  return Object.freeze(copy);
+  Object.freeze(copy);
+  rememberSealedHeight(copy, height);
+  return copy;
 }

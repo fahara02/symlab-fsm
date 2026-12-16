@@ -229,6 +229,7 @@ else console.log(sent.error.code, sent.error.message);
 | `NO_TRANSITION`, `GUARD_REJECTED`                               | no rule fits; `error.rejectedBy` lists the guards that said no                                                                                                 |
 | `HANDLER_THREW`, `HANDLER_TIMEOUT`, `INVALID_HANDLER_RESULT`    | a guard (refusal) or an action (listed failure) went wrong                                                                                                     |
 | `IDEMPOTENCY_CONFLICT`, `RECEIPTS_FULL`, `RECEIPT_STORE_FAILED` | a keyed request could not be handled                                                                                                                           |
+| `QUEUE_FULL`                                                    | more than `maxWaiting` events are already waiting; this one was not taken                                                                                      |
 | `TIMER_FAILED`                                                  | the clock could not arm a time event or a deadline: listed on the step for a time event or an action; a guard's refuses the event; a store's fails the request |
 | `TOO_MANY_FAILURES`                                             | more problems between steps than a step lists (the first 100 are kept)                                                                                         |
 | `INTERNAL_ERROR`                                                | a bug in the library: the request is answered, the queue goes on                                                                                               |
@@ -253,10 +254,29 @@ if (step.ok) {
 clock) fails with `HANDLER_TIMEOUT`, and the machine moves on. Only guards and actions that return a promise are
 timed; one that answers at once cannot hang.
 
+**Stopping the work, too.** A timed-out action keeps running unless it is told. Pass it the `signal` from its scope:
+
+```ts
+async function loadMenu({ context, signal }) {
+  const answer = await fetch(menuUrl, { signal }); // cancelled on HANDLER_TIMEOUT
+  context.menu = await answer.json();
+}
+```
+
+**A listener that throws** cannot hurt the machine, so nothing is listed on the step. To hear about it, give
+`onListenerError: (error, step) => ...` in the options.
+
+**A line that grows too long.** `snapshot().waiting` says how many events wait behind the running step. With
+`maxWaiting: 100`, `send` refuses the next one with `QUEUE_FULL` instead of letting the line grow.
+
 **Plain data.** The context and payloads must be plain data (numbers, strings, booleans, null, arrays, plain
 objects, at most 64 levels deep). Anything else (a Date, a class, a getter, a `__proto__` key, a Proxy that throws)
 is refused with its path: `payload.items[2] is a Date`. An object an action puts into the data is copied in, so the
 machine's data never holds a Proxy or an object outside code can still change, and outside objects are never frozen.
+
+> [!NOTE]
+> Inside an action, `context` is a view that copies only what you change. Read and write it like any object, but do not
+> hand it to `structuredClone`, `postMessage` or IndexedDB, which refuse a Proxy. Build a plain object from it instead.
 
 ## 6. Time
 
@@ -270,6 +290,29 @@ A time event is armed when its source state is entered and cancelled when the st
 after the machine has left, even if it has come back since, is ignored. The machine asks a `Scheduler` for time
 (`realClock` by default). In tests and in the lab, `manualClock()` only moves when `advance(ms)` is called; an
 error thrown by a callback of your own comes back out of `advance`, after the clock has reached its time.
+
+A delay can come from the data. It is read once, when the state is entered:
+
+```ts
+from(sailing).on(after(({ context }) => context.travelMs, "Arrived")).to(alongside),
+```
+
+`every` keeps its beat: the tenth tick of `every(1000)` is due ten seconds after entry, however late the ninth was. If
+the computer slept through some, you get one tick and then the beat again, not all the missed ones at once. A clock of
+your own needs a `now` for this.
+
+### Picking up where you left off
+
+Save three things from the snapshot, and a new process can carry on:
+
+```ts
+const { state, context, revision } = order.snapshot();
+await save({ state: state.name, context, revision }); // all plain data
+
+// Later, somewhere else, with the same rules:
+const order = machine("Order", { initial, context: empty, transitions, restore: await load() });
+await order.value.start(); // no entry actions; time events start their wait again
+```
 
 ## 7. One machine following another
 
@@ -369,6 +412,18 @@ Cooking                   Tick (every 1000 ms)  -                            sec
 `describe()` returns names only, so it can be logged, stored or sent to a web page; the lab draws its diagrams from
 it. It is built on first use, so machines that are never described never pay for it.
 
+To grey out a button, ask first. `can` chooses a rule exactly as `send` does, and runs nothing:
+
+```ts
+const allowed = await oven.can(start);
+button.disabled = !allowed.ok;
+button.title = allowed.ok ? "" : allowed.error.message; // "Start" was refused in "Idle": "seconds > 0" said no.
+```
+
+The answer is true now. Another event may come first, so `send` still decides.
+
+In a test, `checkReachable(oven.describe())` lists the states that no rule leads to. Expect `[]`.
+
 ## 11. Testing a machine
 
 Pass recording hardware and a manual clock, then tell the story in the test:
@@ -455,10 +510,19 @@ hardware does nothing, so this is the library's own cost. Node 24, Windows, an I
 | refusals (Start while the door is open)     |   1.86 |    1.77 |
 | power cycling                               |   2.85 |    2.63 |
 
-Against the previous library on its own ten-state benchmark (`npm run bench:compare`), the new one is level with it or
-faster (medians within about 10 % of each other, run to run, usually lower), while adding per-action rollback,
-timeouts and atomic receipts. Speed comes from: rules indexed once per model and shared, guards and actions that
-answer at once handled without waiting, and drafts made only for actions that read the data.
+**Data of any size.** An event costs what its action touches, not what the machine holds. One counter beside a list,
+version 2 against version 1 on the same machine in the same minutes, µs per event:
+
+| The action                         |  1.0 | 2.0 |
+| ---------------------------------- | ---: | --: |
+| ignores the data                   |  3.8 | 4.0 |
+| adds to a counter                  |  6.9 | 7.3 |
+| adds to a counter, beside 10 items | 26.3 | 7.8 |
+| edits one of 100 items             |  178 |  46 |
+| reads all 100 items                |  172 |  70 |
+
+Speed comes from: rules indexed once per model and shared, guards and actions that answer at once handled without
+waiting, and data copied only where it changes.
 
 **Memory** ([benchmarks/memory.bench.ts](benchmarks/memory.bench.ts)). No leak is acceptable, so the leak checks
 are part of `npm run check`: any of them growing the heap by more than 1 MB fails it.
@@ -519,6 +583,8 @@ and explains each choice UML leaves open. In short:
 - **Guards must only look.** They may be asked even when their rule does not fire; they see frozen data.
 - **Names are unique within a machine.** Two different events (or states) with one name are a definition mistake:
   names identify them in diagrams, logs and the fingerprints of keyed requests.
+- **Dead rules are refused.** A rule after an unguarded one for the same state and event could never fire, so the machine
+  is not built, and the message names both.
 - **One process.** The queue protects one JavaScript instance. Several processes need a shared `ReceiptStore`
   (atomic claims) and their own coordination.
 - **No undo of effects outside the machine.** A failed action's data changes are undone; its effects on the world
@@ -592,7 +658,8 @@ list of codes) sit just above the first function that uses them.
 
 ## 17. Versioning and support
 
-**Version 1.0.0 freezes the public API** exported by `index.ts`. Applications should import from the package entry
+**Version 2 is the current one.** Moving from 1.0 is a short read in the [changelog](./CHANGELOG.md). The public API is
+what `index.ts` exports. Applications should import from the package entry
 point, `@fhr-den/symlab-fsm`; files under `dist/` other than that entry point are internal.
 
 - **Package format:** ESM only (`"type": "module"`), with TypeScript declarations and source maps in `dist/`.
