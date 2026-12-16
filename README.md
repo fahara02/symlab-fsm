@@ -130,17 +130,17 @@ That is the whole pattern: **events** say what can happen, **states** say where 
 
 ## 3. The six guarantees
 
-Each guarantee has its own test file in [tests/guarantees/](tests/guarantees): the attacks of every review, kept so
-they can never come back.
+Every Symlab library keeps the same six guarantees. Each guarantee has its own attack-test file in
+[tests/guarantees/](tests/guarantees): the attacks of every review, kept so they can never come back.
 
-| Guarantee                    | What it means                                                                                   | Tests                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------- |
-| **Nothing throws**           | every operation returns a `Result`, whatever the clock, the store, a handler or the caller does | `nothing-throws.test.ts`          |
-| **Always keeps working**     | after any fault the next event runs normally; nothing waits for ever (`timeoutMs`)              | `keeps-working.test.ts`           |
-| **Action faults don't halt** | a failing exit, effect or entry action is listed in `step.failures`; the transition completes   | `action-faults-dont-halt.test.ts` |
-| **Atomic**                   | a refused event changes nothing; a failed action's changes to the data are undone               | `atomic.test.ts`                  |
-| **Idempotent**               | a keyed request runs at most once, even across copies of a machine that share one store         | `idempotent.test.ts`              |
-| **One step at a time**       | events queue and run to completion; the snapshot never shows a step half done                   | `one-step-at-a-time.test.ts`      |
+| Guarantee | Promise | How FSM keeps it | Tests |
+| --- | --- | --- | --- |
+| **Nothing throws** | A failure is reported through the library's typed error/result channel; an unexpected fault never escapes as an uncaught crash. | every operation returns a `Result`, whatever the clock, the store, a handler or the caller does | `nothing-throws.test.ts` |
+| **Always keeps working** | After any contained fault the next operation runs normally; pending work is not stranded and nothing waits for ever. | after any fault the next event runs normally; `timeoutMs` bounds waits | `keeps-working.test.ts` |
+| **Action faults don't halt** | A failing action, listener or callback is reported, and the surrounding step, stream or cleanup still completes. | a failing exit, effect or entry action is listed in `step.failures`; the transition completes | `action-faults-dont-halt.test.ts` |
+| **Atomic** | Refused or failed work changes nothing shared and never exposes a half-finished result. | a refused event changes nothing; a failed action's changes to the data are undone | `atomic.test.ts` |
+| **Idempotent** | Repeating a request, flush, stop or cleanup has the same effect as doing it once; safe-to-repeat work runs once. | a keyed request runs at most once, even across copies of a machine that share one store | `idempotent.test.ts` |
+| **One step at a time** | Operations run in order and complete before the next starts; snapshots never show half a step. | events queue and run to completion; the snapshot never shows a step half done | `one-step-at-a-time.test.ts` |
 
 ## 4. How a step runs
 
