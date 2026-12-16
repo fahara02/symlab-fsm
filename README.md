@@ -12,8 +12,14 @@
   <a href="https://www.npmjs.com/package/@fhr-den/symlab-fsm"><img src="https://img.shields.io/npm/v/@fhr-den/symlab-fsm?style=for-the-badge&color=0bb5e0" alt="npm version" /></a>
   <a href="https://fahara02.github.io/symlab-fsm/"><img src="https://img.shields.io/badge/demo-live-0f2f56?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live microwave lab" /></a>
   <img src="https://img.shields.io/badge/runtime%20dependencies-0-0f2f56?style=for-the-badge" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/guarantees-6%20attack--tested-0bb5e0?style=for-the-badge" alt="Six attack-tested guarantees" />
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f2f56?style=for-the-badge" alt="MIT license" /></a>
 </p>
+
+> [!TIP]
+> **New here?** Open the [live microwave lab](https://fahara02.github.io/symlab-fsm/) first: press a button, watch the
+> machine decide, and see the fired UML rule turn green.
 
 ## Quick start
 
@@ -45,6 +51,14 @@ from(idle).on(start).when(seconds.above(0)).do(startBeep).to(cooking);
 - **Fast and lean.** About 3 µs per event and 6 KB per machine; at least as fast as the library it replaced.
 - **Explains itself.** `describe()` gives the structure; `toMermaid` and `toTable` turn it into a diagram and a table.
 - **Zero runtime dependencies.** The engine never touches the DOM, Node handles or the network.
+
+## 🎛️ See it live
+
+<a href="https://fahara02.github.io/symlab-fsm/">
+  <img src="assets/lab-preview.jpg" alt="State Machine Lab — live microwave oven, controller and display UML diagrams, fired rules and explanation" width="100%" />
+</a>
+
+<p align="center"><sub><strong><a href="https://fahara02.github.io/symlab-fsm/">Open the State Machine Lab ↗</a></strong> — a live microwave oven driven by two machines, with diagrams, rules and decisions drawn in the browser.</sub></p>
 
 ## Contents
 
@@ -145,6 +159,19 @@ Every Symlab library keeps the same six guarantees. Each guarantee has its own a
 ## 4. How a step runs
 
 Every request (start, stop, an event, a step of a followed machine) joins one queue and runs to completion:
+
+```mermaid
+flowchart LR
+  E["event"] --> C["checked"]
+  C --> Q["queue"]
+  Q --> R["choose rule"]
+  R --> X["exit"]
+  X --> F["effects"]
+  F --> N["entry"]
+  N --> T["time events"]
+  T --> D["record step"]
+  D --> L["followers & listeners"]
+```
 
 ```text
 event ──► checked ──► queue ──► choose the rule ──► exit ──► effects ──► entry ──►
@@ -366,8 +393,8 @@ topic, each test named as a sentence.
 
 Everything runs from this folder with npm. Once:
 
-```powershell
-cd backend/med_node/src/shared/fsm
+```sh
+cd symlab-fsm
 npm install
 ```
 
@@ -386,7 +413,7 @@ The same model runs with recording hardware (tests), terminal hardware (`npm run
 
 **The lab** shows the oven beside its machines: live UML diagrams with the active state and the fired arrow, the
 rules table with the fired rule in green and refused rules in red, a plain-English "What just happened" panel, an
-event log, and a clock you can pause and step.
+event log, and a clock you can pause and step. [Try it live ↗](https://fahara02.github.io/symlab-fsm/)
 
 ## 13. Quality tools, speed and memory
 
@@ -456,7 +483,7 @@ are part of `npm run check`: any of them growing the heap by more than 1 MB fail
 
 Compare runs on the same computer; numbers from different computers do not compare.
 
-### Benchmark results
+### ⚡ Benchmark results
 
 Measured on Node `v24.14.0` (`win32 x64`) with `npm run bench` and `npm run bench:memory`.
 
@@ -579,6 +606,6 @@ point, `@fhr-den/symlab-fsm`; files under `dist/` other than that entry point ar
   a clean project before release.
 - **Security:** report vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 
-## License
+## 📄 License
 
 MIT © fahara02. See [LICENSE](./LICENSE).
