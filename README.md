@@ -64,13 +64,14 @@ from(idle).on(start).when(seconds.above(0)).do(startBeep).to(cooking);
 14. [Design decisions and limits](#14-design-decisions-and-limits)
 15. [How the code is organised](#15-how-the-code-is-organised)
 16. [Where else to look](#16-where-else-to-look)
+17. [Versioning and support](#17-versioning-and-support)
 
 ## 1. Your first machine
 
 A door that can be opened, closed and locked:
 
 ```ts
-import { event, from, guard, machine, state } from "./index.js";
+import { event, from, guard, machine, state } from "@fhr-den/symlab-fsm";
 
 interface Door {
   locked: boolean;
@@ -536,6 +537,22 @@ list of codes) sit just above the first function that uses them.
 | `benchmarks/` | speed and memory measurements, and how they are measured                                                                                    |
 | `docs/`       | `uml.md`: UML concepts, the library's choices, and its limits                                                                               |
 | `tools/`      | lint, format and typecheck settings, the lab server and the lab check                                                                       |
+
+## 17. Versioning and support
+
+**Version 1.0.0 freezes the public API** exported by `index.ts`. Applications should import from the package entry
+point, `@fhr-den/symlab-fsm`; files under `dist/` other than that entry point are internal.
+
+- **Package format:** ESM only (`"type": "module"`), with TypeScript declarations and source maps in `dist/`.
+- **Runtime:** zero runtime dependencies; works in modern JavaScript hosts without DOM or Node APIs. Node 22+ is
+  supported for development, tests and the release checks.
+- **Browsers:** the microwave lab is checked in Chrome; the engine itself uses no DOM, Node handles or network APIs.
+- **TypeScript:** published declarations are built and checked with TypeScript 5.7; strict mode is recommended.
+- **Semantic Versioning:** patch releases fix bugs and documentation without changing the API; minor releases add
+  backwards-compatible API; breaking changes require a new major version and a migration note.
+- **Release gate:** CI runs the full check on Node 22 and 24, packs the package, and smoke-tests the packed tarball in
+  a clean project before release.
+- **Security:** report vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 

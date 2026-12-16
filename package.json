@@ -1,8 +1,28 @@
 {
   "name": "@fhr-den/symlab-fsm",
   "private": false,
-  "version": "0.1.1",
-  "description": "UML state machines in TypeScript, with a microwave example, a browser teaching lab and readability tools. Every command runs from this folder.",
+  "version": "1.0.0",
+  "description": "UML state machines in TypeScript: readable models, a dependable zero-dependency runtime, a microwave example and a browser teaching lab.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fahara02/symlab-fsm.git"
+  },
+  "homepage": "https://github.com/fahara02/symlab-fsm#readme",
+  "bugs": {
+    "url": "https://github.com/fahara02/symlab-fsm/issues"
+  },
+  "keywords": [
+    "state-machine",
+    "uml",
+    "fsm",
+    "finite-state-machine",
+    "typescript",
+    "workflow"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
   "type": "module",
   "scripts": {
     "start": "node tools/lab.mjs",
@@ -17,7 +37,7 @@
     "format:check": "prettier --config tools/prettier.config.mjs --check \"**/*.{ts,mjs,css,html,md}\"",
     "lab:check": "node tools/lab.mjs --build && node tools/check-lab.mjs",
     "check:imports": "node tools/check-imports.mjs",
-    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check",
+    "check": "npm run build && npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check",
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build"
   },

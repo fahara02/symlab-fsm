@@ -1,0 +1,72 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - name: Pack and smoke-test published artifact
+        shell: bash
+        run: |
+          TARBALL=$(npm pack --pack-destination /tmp | tail -n 1)
+          echo "Packed $TARBALL"
+          SMOKE=$(mktemp -d)
+          cd "$SMOKE"
+          npm init -y >/dev/null
+          npm install "/tmp/$TARBALL" --no-audit --no-fund
+          cat > smoke.mjs <<'EOF'
+          import { event, from, machine, state } from "@fhr-den/symlab-fsm";
+
+          const open = event("Open");
+          const closed = state("Closed");
+          const opened = state("Open");
+          const door = machine("Door", {
+            initial: closed,
+            context: {},
+            transitions: [from(closed).on(open).to(opened)],
+          });
+          if (!door.ok) throw new Error(door.error.message);
+          const started = await door.value.start();
+          if (!started.ok) throw new Error(started.error.message);
+          const sent = await door.value.send(open);
+          if (!sent.ok) throw new Error(sent.error.message);
+          if (sent.value.to.name !== "Open") throw new Error("expected Open state");
+          console.log("packed artifact runtime smoke test passed");
+          EOF
+          node smoke.mjs
+          cat > smoke.mts <<'EOF'
+          import { event, from, machine, state } from "@fhr-den/symlab-fsm";
+
+          interface Door {
+            locked: boolean;
+          }
+          const open = event("Open");
+          const closed = state<Door>("Closed");
+          const opened = state<Door>("Open");
+          const door = machine<Door>("Door", {
+            initial: closed,
+            context: { locked: false },
+            transitions: [from(closed).on(open).to(opened)],
+          });
+          void door;
+          EOF
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck smoke.mts
+          echo "packed artifact type smoke test passed"
