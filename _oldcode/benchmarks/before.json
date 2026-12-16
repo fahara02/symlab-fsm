@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-15T18:34:20.185Z",
+  "node": "v24.14.0",
+  "platform": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) 5 210H",
+  "states": 10,
+  "rows": 40,
+  "outgoingPerState": 4,
+  "operationsPerSample": 10000,
+  "samples": 9,
+  "warmup": 5000,
+  "comparison": "Identical asynchronous FSM execution; indexed Map vs object switch routing only.",
+  "parityDeliveries": 300,
+  "indexed": {
+    "medianNs": 3534,
+    "p95Ns": 5171,
+    "minNs": 3106,
+    "samplesNs": [
+      3371,
+      3106,
+      3306,
+      3635,
+      3813,
+      3672,
+      5171,
+      3534,
+      3151
+    ]
+  },
+  "switch": {
+    "medianNs": 3398,
+    "p95Ns": 4832,
+    "minNs": 3139,
+    "samplesNs": [
+      3139,
+      3163,
+      3382,
+      3651,
+      3398,
+      3906,
+      4832,
+      3588,
+      3340
+    ]
+  }
+}

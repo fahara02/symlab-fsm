@@ -1,0 +1,800 @@
+/*
+ * State Machine Lab styles.
+ *
+ *   1. Tokens       colours, type, radii: change the look here
+ *   2. Page         top bar, hero, board of cards
+ *   3. Oven         the appliance, driven only by data-* attributes the hardware sets
+ *   4. Diagrams     UML boxes and arrows; .active and .fired come from the machines
+ *   5. Panels       explanation, rules table, code, log
+ *   6. Motion       animations, switched off for people who prefer less motion
+ */
+
+/* 1. Tokens ----------------------------------------------------------------------- */
+:root {
+  --ink: #1d2433;
+  --ink-soft: #5a6478;
+  --paper: #f6f4ef;
+  --card: #ffffff;
+  --line: #e2ddd2;
+  --accent: #3554d1;
+  --accent-soft: #e8ecfd;
+  --good: #1f8a5b;
+  --good-soft: #e3f4ea;
+  --warn: #b7791f;
+  --warn-soft: #fbf0dc;
+  --bad: #c2413b;
+  --bad-soft: #fbe7e5;
+  --steel: #2b3140;
+  --glow: #ffd27a;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(29 36 51 / 6%), 0 8px 28px rgb(29 36 51 / 8%);
+  --font: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 0%, #fffaf0 0, transparent 40%), var(--paper);
+  color: var(--ink);
+  font: 15px/1.55 var(--font);
+}
+
+code,
+pre,
+output {
+  font-family: var(--mono);
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* 2. Page ------------------------------------------------------------------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px clamp(16px, 4vw, 40px);
+  background: rgb(246 244 239 / 88%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+}
+
+.brand-sub {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chip select {
+  border: 0;
+  background: transparent;
+}
+
+.clock {
+  min-width: 72px;
+  font-family: var(--mono);
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+main {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 40px) 40px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.3fr) minmax(260px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+}
+
+.lead {
+  color: var(--ink-soft);
+}
+
+.rule-shape {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.try {
+  padding-left: 20px;
+  color: var(--ink-soft);
+}
+
+.try li {
+  margin-bottom: 6px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.card {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card.wide {
+  grid-column: span 2;
+}
+
+.card.full {
+  grid-column: 1 / -1;
+}
+
+.card header h2,
+.explain h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.card header p {
+  margin: 2px 0 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px) 40px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.footer a {
+  color: var(--accent);
+}
+
+/* 3. Oven -------------------------------------------------------------------------- */
+.appliance {
+  margin: 0;
+}
+
+.appliance figcaption {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  text-align: center;
+}
+
+.oven {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 150px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #3a4153, var(--steel));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 24px 50px rgb(29 36 51 / 28%);
+  perspective: 900px;
+}
+
+.cavity {
+  position: relative;
+  grid-area: 1 / 1;
+  height: 230px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(#1a1e28, #262c3a);
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 30%, var(--glow), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.oven[data-lamp="on"] .glow {
+  opacity: 0.55;
+}
+
+.oven[data-heater="on"] .glow {
+  opacity: 0.85;
+}
+
+.plate {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 170px;
+  height: 34px;
+  margin-left: -85px;
+  border-radius: 50%;
+  background: #cfd6e4;
+}
+
+.bowl {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: 90px;
+  height: 46px;
+  margin-left: -45px;
+  border-radius: 0 0 45px 45px;
+  background: linear-gradient(#f3efe6, #d9d2c3);
+}
+
+.steam {
+  position: absolute;
+  bottom: 96px;
+  left: 46%;
+  width: 10px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 35%);
+  opacity: 0;
+}
+
+.steam.two {
+  left: 52%;
+}
+
+.steam.three {
+  left: 58%;
+}
+
+.door {
+  position: relative;
+  grid-area: 1 / 1;
+  z-index: 2;
+  height: 230px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  /* A frame around a glass panel: only the frame is solid. */
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 16px #3e4558,
+    inset 0 0 0 17px rgb(255 255 255 / 8%);
+  cursor: pointer;
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.oven[data-door="open"] .door {
+  transform: rotateY(-72deg);
+}
+
+.window {
+  position: absolute;
+  inset: 16px 46px 16px 16px;
+  overflow: hidden;
+  border-radius: 10px;
+  /* See-through: the cavity behind the door (glow, turning plate, steam) shows through the glass. */
+  background: rgb(10 14 22 / 18%);
+}
+
+.mesh {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(0 0 0 / 55%) 1px, transparent 1.5px);
+  background-size: 6px 6px;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgb(255 255 255 / 14%), transparent 40%);
+}
+
+.oven[data-lamp="on"] .window {
+  background: rgb(255 210 122 / 12%);
+}
+
+.handle {
+  position: absolute;
+  right: 14px;
+  top: 30%;
+  width: 12px;
+  height: 40%;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #c9cfdb, #8d95a6);
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.screen {
+  padding: 12px;
+  border-radius: 12px;
+  background: #0d1a14;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+#digits {
+  display: block;
+  color: #6dffb0;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-shadow: 0 0 10px rgb(109 255 176 / 55%);
+}
+
+.screen-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  color: #6dffb0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #24342b;
+}
+
+.oven[data-heating="on"] .led.heating {
+  background: #ff8a3d;
+  box-shadow: 0 0 10px #ff8a3d;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.key {
+  padding: 10px 6px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  background: #3d4558;
+  color: #eef1f7;
+  cursor: pointer;
+}
+
+.key:hover {
+  background: #4a536a;
+}
+
+.key:focus-visible,
+.door:focus-visible,
+.chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.key.start {
+  background: #2f8f60;
+  font-weight: 700;
+}
+
+.key.stop {
+  background: #9b3a35;
+}
+
+.hint {
+  color: #aab2c3;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* 4. Diagrams ---------------------------------------------------------------------- */
+.diagram-host {
+  overflow-x: auto;
+}
+
+.diagram {
+  width: 100%;
+  height: auto;
+  min-width: 420px;
+}
+
+.state rect {
+  fill: #fbfaf7;
+  stroke: #c9c2b2;
+  stroke-width: 1.5;
+  transition:
+    fill 0.3s,
+    stroke 0.3s;
+}
+
+.state.active rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 4px 10px rgb(53 84 209 / 25%));
+}
+
+.state-name {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.divider {
+  stroke: #e4dfd3;
+}
+
+.behaviour,
+.internal {
+  fill: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.internal.fired {
+  fill: var(--good);
+  font-weight: 700;
+}
+
+.transition path {
+  fill: none;
+  stroke: #8a93a6;
+  stroke-width: 1.6;
+}
+
+.transition.fired path {
+  stroke: var(--good);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+
+.label-back {
+  fill: var(--card);
+  stroke: var(--line);
+}
+
+.transition.fired .label-back {
+  fill: var(--good-soft);
+  stroke: var(--good);
+}
+
+.arrow-label {
+  fill: var(--ink);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-anchor: middle;
+}
+
+.arrowhead,
+.initial {
+  fill: #8a93a6;
+}
+
+.initial-arrow {
+  stroke: #8a93a6;
+  stroke-width: 1.6;
+}
+
+/* 5. Panels ------------------------------------------------------------------------ */
+.explain {
+  padding: 18px 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--good);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.explain[data-tone="stayed"] {
+  border-left-color: var(--accent);
+}
+
+.explain[data-tone="refused"] {
+  border-left-color: var(--bad);
+  background: linear-gradient(var(--bad-soft), var(--card) 60%);
+}
+
+.explain[data-tone="warning"] {
+  border-left-color: var(--warn);
+}
+
+.explain ul {
+  padding-left: 18px;
+  margin: 10px 0 14px;
+}
+
+.explain li {
+  margin-bottom: 4px;
+}
+
+.machines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+
+.machines div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.machines dt {
+  color: var(--ink-soft);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.machines dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  color: var(--ink-soft);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+th,
+td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tr.fired td {
+  background: var(--good-soft);
+}
+
+tr.refused td {
+  background: var(--bad-soft);
+}
+
+.key-fired,
+.key-refused {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.key-fired {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.key-refused {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.code {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: #151a24;
+  color: #d6dbe6;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.code span {
+  display: block;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+
+.code .fired {
+  background: rgb(31 138 91 / 35%);
+}
+
+.code .refused {
+  background: rgb(194 65 59 / 35%);
+}
+
+.log {
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.log li {
+  padding: 5px 8px;
+  border-left: 3px solid var(--good);
+  border-bottom: 1px solid var(--line);
+}
+
+.log li[data-tone="refused"] {
+  border-left-color: var(--bad);
+  color: var(--bad);
+}
+
+.log li[data-tone="warning"] {
+  border-left-color: var(--warn);
+}
+
+/* 6. Motion ------------------------------------------------------------------------ */
+.oven[data-heater="on"] .bowl {
+  animation: turn 3s ease-in-out infinite;
+}
+
+.oven[data-heater="on"] .steam {
+  animation: rise 2.4s ease-in infinite;
+}
+
+.oven[data-heater="on"] .steam.two {
+  animation-delay: 0.8s;
+}
+
+.oven[data-heater="on"] .steam.three {
+  animation-delay: 1.6s;
+}
+
+.transition.fired path {
+  animation: flow 0.8s linear 3;
+}
+
+@keyframes turn {
+  0%,
+  100% {
+    transform: translateX(-26px) scaleX(0.92);
+  }
+  50% {
+    transform: translateX(26px) scaleX(0.92);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(0) scaleY(0.6);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(-60px) scaleY(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lesson {
+    grid-column: 1 / -1;
+  }
+
+  .board {
+    grid-template-columns: 1fr;
+  }
+
+  .card.wide,
+  .card.full {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .oven {
+    grid-template-columns: 1fr;
+  }
+}

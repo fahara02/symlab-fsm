@@ -1,0 +1,9 @@
+{
+  // The browser lab: the library's settings, plus the browser's types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom", "dom.iterable"]
+  },
+  "include": ["../example/lab/**/*.ts"],
+  "exclude": ["../node_modules"]
+}

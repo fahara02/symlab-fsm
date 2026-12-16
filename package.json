@@ -1,0 +1,40 @@
+{
+  "name": "symlab-fsm",
+  "private": false,
+  "version": "0.1.0",
+  "description": "UML state machines in TypeScript, with a microwave example, a browser teaching lab and readability tools. Every command runs from this folder.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/lab.mjs",
+    "lab": "node tools/lab.mjs",
+    "example": "tsx example/node.ts",
+    "test": "tsx --test --test-timeout=30000 \"tests/**/*.test.ts\" \"example/*.test.ts\"",
+    "bench": "tsx benchmarks/microwave.bench.ts",
+    "bench:memory": "node --expose-gc --import tsx benchmarks/memory.bench.ts",
+    "typecheck": "tsc -p tools/tsconfig.json && tsc -p tools/tsconfig.node.json && tsc -p tools/tsconfig.lab.json",
+    "lint": "eslint -c tools/eslint.config.mjs .",
+    "format": "prettier --config tools/prettier.config.mjs --write \"**/*.{ts,mjs,css,html,md}\"",
+    "format:check": "prettier --config tools/prettier.config.mjs --check \"**/*.{ts,mjs,css,html,md}\"",
+    "lab:check": "node tools/lab.mjs --build && node tools/check-lab.mjs",
+    "check:imports": "node tools/check-imports.mjs",
+    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check",
+    "bench:compare": "tsx _oldcode/benchmarks/old-vs-new.ts",
+    "old:example": "tsx _oldcode/example/node.ts",
+    "old:build": "npm --prefix _oldcode/compiler install --no-audit --no-fund --silent && node _oldcode/example/build.mjs",
+    "old:start": "npm run old:build && node tools/open.mjs _oldcode/example/index.html",
+    "old:test": "tsx --test \"_oldcode/*.test.ts\" \"_oldcode/example/*.test.ts\" \"_oldcode/benchmarks/*.test.ts\" && node --test _oldcode/compiler/build.test.mjs",
+    "old:bench": "tsx _oldcode/benchmarks/compare.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.17.0",
+    "eslint-plugin-jsdoc": "^50.6.1",
+    "playwright-core": "^1.65.1",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2"
+  }
+}

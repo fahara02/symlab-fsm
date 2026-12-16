@@ -1,0 +1,23 @@
+{
+  // The library's own strict type check: npm run typecheck.
+  // Stricter than the server's settings on purpose: a teaching library has no excuses.
+  // The library alone, with no host types: it runs on any JavaScript host, so it may not use
+  // Node's or the browser's globals. Tests, benchmarks and examples: tsconfig.node.json; the lab: tsconfig.lab.json.
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2022"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["../index.ts", "../core/**/*.ts", "../model/**/*.ts", "../describe/**/*.ts", "../runtime/**/*.ts"],
+  "exclude": ["../node_modules"]
+}
