@@ -365,9 +365,6 @@ The same model runs with recording hardware (tests), terminal hardware (`npm run
 rules table with the fired rule in green and refused rules in red, a plain-English "What just happened" panel, an
 event log, and a clock you can pause and step.
 
-**The previous library** is kept in [\_oldcode/](_oldcode) for comparison: `npm run old:example`, `old:start`,
-`old:test`, `old:bench`, and `npm run bench:compare` (old and new on the same workload, results checked equal first).
-
 ## 13. Quality tools, speed and memory
 
 All development tools live in [tools/](tools) and never enter the runtime. `npm run check` runs them all in order:
@@ -517,4 +514,3 @@ list of codes) sit just above the first function that uses them.
 | `benchmarks/` | speed and memory measurements, and how they are measured                                                                                    |
 | `docs/`       | `uml.md`: UML concepts, the library's choices, and its limits                                                                               |
 | `tools/`      | lint, format and typecheck settings, the lab server and the lab check                                                                       |
-| `_oldcode/`   | the previous library, kept for comparison                                                                                                   |
