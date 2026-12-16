@@ -1,10 +1,32 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Symlab FSM" width="220" />
+  <img src="assets/logo.png" alt="Symlab FSM" width="240" />
 </p>
 
-**Live microwave lab:** https://fahara02.github.io/symlab-fsm/
+<h1 align="center">Symlab FSM</h1>
 
-# State machines, the UML way
+<p align="center">
+  <strong>State machines, the UML way.</strong>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@fhr-den/symlab-fsm"><img src="https://img.shields.io/npm/v/@fhr-den/symlab-fsm?style=for-the-badge&color=0bb5e0" alt="npm version" /></a>
+  <a href="https://fahara02.github.io/symlab-fsm/"><img src="https://img.shields.io/badge/demo-live-0f2f56?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live microwave lab" /></a>
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-0f2f56?style=for-the-badge" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+</p>
+
+## Quick start
+
+### 1. Install
+
+```sh
+npm install @fhr-den/symlab-fsm
+```
+
+### 2. Open the live lab or build your first machine
+
+- Try the [microwave lab](https://fahara02.github.io/symlab-fsm/) in your browser.
+- Follow [Your first machine](#1-your-first-machine) below for a complete first model.
 
 A small, dependency-free TypeScript library for **flat UML state machines**, in Node and in the browser.
 You write the model the way a UML diagram reads; the library runs it, checks it, and draws it back for you.
