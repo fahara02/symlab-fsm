@@ -87,7 +87,7 @@ function layer(files, above) {
 }
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/lab/app.js", "tools/**", "_oldcode/**"] },
+  { ignores: ["**/node_modules/**", "**/lab/app.js", "dist/**", "tools/**", "_oldcode/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
