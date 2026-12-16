@@ -1,7 +1,7 @@
 {
   "name": "@fhr-den/symlab-fsm",
   "private": false,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "UML state machines in TypeScript, with a microwave example, a browser teaching lab and readability tools. Every command runs from this folder.",
   "type": "module",
   "scripts": {
@@ -48,5 +48,6 @@
   ],
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "license": "MIT"
 }
