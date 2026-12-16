@@ -456,6 +456,31 @@ are part of `npm run check`: any of them growing the heap by more than 1 MB fail
 
 Compare runs on the same computer; numbers from different computers do not compare.
 
+### Benchmark results
+
+Measured on Node `v24.14.0` (`win32 x64`) with `npm run bench` and `npm run bench:memory`.
+
+Speed (microseconds per event; each event also moves or updates the display):
+
+| Workload                                 |  Median |     Min |
+| ---------------------------------------- | ------: | ------: |
+| Internal transitions (+30 s, then clear) | 3.38 µs | 3.14 µs |
+| External transitions (open, close door)  | 3.76 µs | 3.05 µs |
+| Refusals (Start while the door is open)  | 2.18 µs | 1.99 µs |
+| Power cycling                            | 3.43 µs | 3.12 µs |
+
+Memory (`npm run bench:memory`):
+
+| Measurement                              |                           Result |
+| ---------------------------------------- | -------------------------------: |
+| One machine, shared model (10,000 built) |               5.8 KB per machine |
+| One microwave, own model (10,000 built)  | 27.0 KB per controller + display |
+| 1,000,000 events, one at a time          |             −18.2 KB heap change |
+| 100,000 listeners, unsubscribed          |              53.2 KB heap change |
+| One kept keyed request                   |               0.1 KB per request |
+
+Numbers are indicative single-run measurements and vary with host load.
+
 ## 14. Design decisions and limits
 
 [docs/uml.md](docs/uml.md) maps every UML concept to the library, with references to the UML 2.5.1 specification,
