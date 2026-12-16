@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>State Machine Lab · The Microwave</title>
+    <meta
+      name="description"
+      content="A microwave oven run by two UML state machines, with their diagrams, rules and decisions shown live."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <div>
+          <strong>State Machine Lab</strong>
+          <span class="brand-sub">Lesson 1 · The Microwave</span>
+        </div>
+      </div>
+      <div class="toolbar" role="group" aria-label="Time and sound">
+        <button id="play" class="chip" aria-pressed="true">Pause time</button>
+        <button id="step" class="chip">+1 s</button>
+        <label class="chip select">
+          Speed
+          <select id="speed">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="5">5×</option>
+          </select>
+        </label>
+        <span class="clock" id="clock-readout" aria-label="Time passed">0.0 s</span>
+        <button id="sound" class="chip" aria-pressed="false">Sound off</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="lesson">
+          <p class="eyebrow">Two machines · one oven</p>
+          <h1>Press a button. Watch the machine decide.</h1>
+          <p class="lead">
+            The <b>controller</b> decides what the oven does. The <b>display</b> follows it. Every decision is a rule
+            you can read below, written the way UML draws an arrow:
+          </p>
+          <pre class="rule-shape"><code>from(state).on(event)
+  .when(guard).do(effects)
+  .to(target)</code></pre>
+          <ol class="try">
+            <li>Press <b>Start</b>, then try to open the door. A guard says no, and <em>nothing</em> runs.</li>
+            <li>Pause time and press <b>+1 s</b> to step through the countdown one tick at a time.</li>
+            <li>Watch the green rule: it is the one that fired.</li>
+          </ol>
+        </div>
+
+        <figure class="appliance" aria-label="Interactive microwave oven">
+          <div class="oven" id="oven" data-door="closed" data-lamp="off" data-heating="off" data-heater="off">
+            <button class="door" id="door" aria-label="Open or close the oven door">
+              <span class="window"><span class="mesh"></span><span class="shine"></span></span>
+              <span class="handle" aria-hidden="true"></span>
+            </button>
+            <div class="cavity" aria-hidden="true">
+              <span class="glow"></span>
+              <span class="plate"><span class="bowl"></span></span>
+              <span class="steam"></span><span class="steam two"></span><span class="steam three"></span>
+            </div>
+            <div class="panel">
+              <div class="screen">
+                <output id="digits" aria-label="Time left">01:00</output>
+                <div class="screen-row">
+                  <span class="led heating" aria-label="Heating light"></span>
+                  <span id="power-readout" aria-label="Power level">100%</span>
+                </div>
+              </div>
+              <div class="keys">
+                <button data-event="addTime" class="key">+30 s</button>
+                <button data-event="cyclePower" class="key">Power</button>
+              </div>
+              <button data-event="start" class="key start">Start ▶</button>
+              <button data-event="stop" class="key stop">Stop or clear</button>
+              <span class="hint">Tap the door to open it</span>
+            </div>
+          </div>
+          <figcaption>Browser hardware: lights, heater and beeps are drawn by the page.</figcaption>
+        </figure>
+
+        <aside class="explain" id="explanation" data-tone="moved" aria-live="polite">
+          <p class="eyebrow">What just happened</p>
+          <h2 id="explanation-title">Starting…</h2>
+          <ul id="explanation-lines"></ul>
+          <dl class="machines">
+            <div>
+              <dt>Controller</dt>
+              <dd id="controller-state">—</dd>
+            </div>
+            <div>
+              <dt>Display</dt>
+              <dd id="display-state">—</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      <section class="board">
+        <article class="card full">
+          <header>
+            <h2>Controller</h2>
+            <p>A UML state diagram drawn from <code>controller.describe()</code>.</p>
+          </header>
+          <div id="controller-diagram" class="diagram-host"></div>
+        </article>
+        <article class="card">
+          <header>
+            <h2>Display</h2>
+            <p>A follower: while the controller is in a state, it is in the paired one.</p>
+          </header>
+          <div id="display-diagram" class="diagram-host"></div>
+        </article>
+        <article class="card wide">
+          <header>
+            <h2>Rules</h2>
+            <p>
+              Guards are asked top to bottom; the first that says yes wins. <span class="key-fired">fired</span>
+              <span class="key-refused">refused</span>
+            </p>
+          </header>
+          <div class="table-scroll">
+            <table id="rules">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>From</th>
+                  <th>Event</th>
+                  <th>Guard</th>
+                  <th>Effects</th>
+                  <th>To</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="card">
+          <header>
+            <h2>Event log</h2>
+            <p>Every step, newest first. Ticks come from the clock.</p>
+          </header>
+          <ol id="log" class="log"></ol>
+        </article>
+        <article class="card wide">
+          <header>
+            <h2>The same rules, as code</h2>
+            <p>Generated from the model, so it always matches what runs.</p>
+          </header>
+          <pre class="code" id="code"></pre>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Zero runtime dependencies. The oven's policy is one file: <code>example/microwave.ts</code>.</span>
+      <a href="../../README.md">Read the guide →</a>
+    </footer>
+  </body>
+</html>

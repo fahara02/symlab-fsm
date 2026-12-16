@@ -1,0 +1,9 @@
+{
+  // Tests, benchmarks and the Node example: the library's settings, plus Node's types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["../tests/**/*.ts", "../benchmarks/**/*.ts", "../example/**/*.ts"],
+  "exclude": ["../node_modules", "../example/lab"]
+}
