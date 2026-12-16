@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Symlab FSM" width="220" />
+</p>
+
 # State machines, the UML way
 
 A small, dependency-free TypeScript library for **flat UML state machines**, in Node and in the browser.
