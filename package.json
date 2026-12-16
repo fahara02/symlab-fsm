@@ -17,13 +17,7 @@
     "format:check": "prettier --config tools/prettier.config.mjs --check \"**/*.{ts,mjs,css,html,md}\"",
     "lab:check": "node tools/lab.mjs --build && node tools/check-lab.mjs",
     "check:imports": "node tools/check-imports.mjs",
-    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check",
-    "bench:compare": "tsx _oldcode/benchmarks/old-vs-new.ts",
-    "old:example": "tsx _oldcode/example/node.ts",
-    "old:build": "npm --prefix _oldcode/compiler install --no-audit --no-fund --silent && node _oldcode/example/build.mjs",
-    "old:start": "npm run old:build && node tools/open.mjs _oldcode/example/index.html",
-    "old:test": "tsx --test \"_oldcode/*.test.ts\" \"_oldcode/example/*.test.ts\" \"_oldcode/benchmarks/*.test.ts\" && node --test _oldcode/compiler/build.test.mjs",
-    "old:bench": "tsx _oldcode/benchmarks/compare.ts"
+    "check": "npm run typecheck && npm run lint && npm run check:imports && npm run format:check && npm test && npm run bench:memory && npm run lab:check"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
