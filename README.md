@@ -2,6 +2,8 @@
   <img src="assets/logo.png" alt="Symlab FSM" width="220" />
 </p>
 
+**Live microwave lab:** https://fahara02.github.io/symlab-fsm/
+
 # State machines, the UML way
 
 A small, dependency-free TypeScript library for **flat UML state machines**, in Node and in the browser.
