@@ -1,0 +1,12 @@
+{
+  "extends": "./tools/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["index.ts", "core/**/*.ts", "model/**/*.ts", "describe/**/*.ts", "runtime/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
