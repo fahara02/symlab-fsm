@@ -3,8 +3,9 @@
  */
 import type { Scheduler } from "../contracts/scheduler.js";
 
-/** The two timer functions every JavaScript host has: Node, browsers, Deno, Bun. */
+/** The timer functions every JavaScript host has (Node, browsers, Deno, Bun), and the steady clock most have. */
 interface HostTimers {
+  readonly performance?: { now(): number };
   setTimeout(fire: () => void, delayMs: number): unknown;
   clearTimeout(timer: unknown): void;
 }
@@ -16,6 +17,8 @@ const clock: Scheduler = {
     const timer = host.setTimeout(fire, delayMs);
     return () => host.clearTimeout(timer);
   },
+  // Steady time: `Date.now()` jumps when the computer's clock is corrected.
+  now: () => host.performance?.now() ?? Date.now(),
 };
 
 /** The real clock: `setTimeout`, available in Node and every browser. */

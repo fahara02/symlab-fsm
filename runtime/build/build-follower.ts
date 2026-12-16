@@ -80,7 +80,7 @@ export function follower<C, E extends ErrorInfo = ErrorInfo>(
  */
 function readOnce<C, E extends ErrorInfo>(options: FollowerOptions<C, E>): FollowerOptions<C, E> {
   // Read by name, as machine() does: an options object may keep its fields on a prototype.
-  const { of, states, transitions, onUpdate, scheduler, receipts, timeoutMs } = options;
+  const { of, states, transitions, onUpdate, scheduler, receipts, timeoutMs, maxWaiting, onListenerError } = options;
   const copied: unknown = Array.isArray(states)
     ? states.map((pair: unknown) => (Array.isArray(pair) ? Object.freeze([pair[0], pair[1]]) : pair))
     : states;
@@ -92,6 +92,8 @@ function readOnce<C, E extends ErrorInfo>(options: FollowerOptions<C, E>): Follo
     scheduler,
     receipts,
     timeoutMs,
+    maxWaiting,
+    onListenerError,
   };
   return Object.freeze(given);
 }

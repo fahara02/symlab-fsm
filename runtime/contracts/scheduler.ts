@@ -13,4 +13,10 @@ export type Cancel = () => void;
 export interface Scheduler {
   /** Calls `fire` once, `delayMs` milliseconds from now. */
   schedule(delayMs: number, fire: () => void): Cancel;
+  /**
+   * The clock's reading in milliseconds, on the same scale as `delayMs`, as a method or
+   * a number (the manual clock has a `now` number). When present, `every` aims each tick
+   * at `start + n × period`; without it, each wait starts from the last firing.
+   */
+  readonly now?: (() => number) | number;
 }

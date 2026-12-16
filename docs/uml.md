@@ -69,9 +69,9 @@ only open states) as well as a definition error at run time.
 **Time events.** UML's relative time event fires a duration after the state is
 entered (§13.3.3.4). Here a time event is armed on entry and cancelled on exit.
 Each visit to a state is numbered; a firing that belongs to an earlier visit is
-ignored, even if the machine has left and come back. `every(ms)` is re-armed the
-moment its clock fires (not when its step runs), so its period stays exact, for
-as long as the state lasts. Each firing is one event occurrence with its own
+ignored, even if the machine has left and come back. `every(ms)` is aimed at entry + n × period and
+re-armed the moment its clock fires (not when its step runs), so late ticks do not
+add up. Beats missed while the computer slept give one tick, not a burst. Each firing is one event occurrence with its own
 step; while a tick's step waits in the queue, further firings are counted rather
 than queued, so a slow step delays ticks but never makes a backlog that grows in
 memory. Delays are milliseconds on the machine's `Scheduler`; the real clock is

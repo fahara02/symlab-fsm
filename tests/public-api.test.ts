@@ -8,6 +8,7 @@ const frozenPublicRuntime = [
   "actions",
   "after",
   "arrowLabel",
+  "checkReachable",
   "describeState",
   "describeTransition",
   "done",

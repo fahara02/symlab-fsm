@@ -18,8 +18,8 @@
  * is listed (`failures`) for the step to report.
  */
 import type { Immutable } from "../../core/data/immutable.js";
-import { sealData } from "../../core/data/plain.js";
-import { done, type ErrorInfo, type FsmError, fsmError, type Result } from "../../core/result.js";
+import type { DataError } from "../../core/data/plain.js";
+import { done, type ErrorInfo, type FsmError, fsmError, isFsmError, type Result } from "../../core/result.js";
 import { andThen, type Eventually, isPending } from "../../core/support/eventually.js";
 import type { Action } from "../../model/behaviour.js";
 import type { ActionRun, Failure, Phase } from "../contracts/report.js";
@@ -96,9 +96,10 @@ export class StepWork<C, E extends ErrorInfo> {
     const drafting = new DraftScope<C>(scope, this.#data);
     const outcome = runAction(action, drafting, place, this.#deadline);
     return andThen(outcome, (settled) => {
+      if (!settled.ok && isFsmError(settled.error) && settled.error.code === "HANDLER_TIMEOUT") drafting.abort();
       drafting.close();
       if (!settled.ok) return settled;
-      const kept = drafting.draft === undefined ? done : this.#keep(drafting.draft, action.name, place);
+      const kept = drafting.draft === undefined ? done : this.#keep(drafting.seal(), action.name, place);
       // The action's raised events go with its other changes: queued only if it succeeded.
       if (kept.ok) for (const request of drafting.raised) scope.raising.queue(request);
       return kept;
@@ -111,14 +112,13 @@ export class StepWork<C, E extends ErrorInfo> {
     if (!outcome.ok) this.failures.push(Object.freeze({ source: action, phase, error: outcome.error }));
   }
 
-  /** Makes a successful action's draft the data, if it is still plain data. */
-  #keep(draft: C, actionName: string, place: Place): Result<void, FsmError> {
-    const checked = sealData(draft, "context");
+  /** Makes a successful action's sealed draft the data, if it is still plain data. */
+  #keep(checked: Result<Immutable<C>, DataError>, actionName: string, place: Place): Result<void, FsmError> {
     if (!checked.ok) {
       const message = `Action "${actionName}" left data that is not plain: ${checked.error.message}`;
       return fsmError("INVALID_DATA", message, place);
     }
-    this.#data = checked.value as Immutable<C>;
+    this.#data = checked.value;
     return done;
   }
 }

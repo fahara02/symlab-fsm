@@ -48,10 +48,10 @@ export function describeState<C, E extends ErrorInfo>(subject: State<C, E>): Sta
   });
 }
 
-/** A rule as names only, with its time trigger written out ("every 1000 ms"). */
+/** A rule as names only, with its time trigger written out ("every 1000 ms", "after wait time"). */
 export function describeTransition<C, P, E extends ErrorInfo>(rule: Transition<C, P, E>): TransitionDescription {
   const trigger = rule.trigger;
-  const time = trigger instanceof TimeEvent ? `${trigger.repeats ? "every" : "after"} ${trigger.delayMs} ms` : null;
+  const time = trigger instanceof TimeEvent ? describeTime(trigger) : null;
   return Object.freeze({
     from: Object.freeze(rule.sources.map((source) => source.name)),
     event: trigger.name,
@@ -60,4 +60,10 @@ export function describeTransition<C, P, E extends ErrorInfo>(rule: Transition<C
     effects: Object.freeze(rule.effects.map((effect) => effect.name)),
     to: rule.target?.name ?? null,
   });
+}
+
+/** A time event as words: "every 1000 ms", "after 500 ms", or "after wait time" for a function. */
+function describeTime(trigger: TimeEvent): string {
+  if (trigger.repeats) return `every ${trigger.delayMs} ms`;
+  return trigger.delayName === null ? `after ${trigger.delayMs} ms` : `after ${trigger.delayName}`;
 }

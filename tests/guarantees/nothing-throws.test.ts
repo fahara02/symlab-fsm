@@ -355,7 +355,16 @@ test("a machine's methods work when taken off it: const { send } = machine", asy
 test("a machine shows nothing of its engine: only the public methods", () => {
   const { pair } = twoStates();
 
-  assert.deepEqual(Object.keys(pair).sort(), ["describe", "name", "send", "snapshot", "start", "stop", "subscribe"]);
+  assert.deepEqual(Object.keys(pair).sort(), [
+    "can",
+    "describe",
+    "name",
+    "send",
+    "snapshot",
+    "start",
+    "stop",
+    "subscribe",
+  ]);
   assert.equal(Object.isFrozen(pair), true);
 });
 

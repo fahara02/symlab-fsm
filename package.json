@@ -1,7 +1,7 @@
 {
   "name": "@fhr-den/symlab-fsm",
   "private": false,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "UML state machines in TypeScript: readable models, a dependable zero-dependency runtime, a microwave example and a browser teaching lab.",
   "repository": {
     "type": "git",
@@ -64,7 +64,7 @@
   "files": [
     "dist",
     "README.md",
-    "assets"
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public"

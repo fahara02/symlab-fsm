@@ -23,6 +23,7 @@ import { isObject } from "../core/support/shape.js";
 import type { Event, SignalEvent } from "./events/event.js";
 import { Definition, isOwn } from "./definition.js";
 import { handlerName, readable } from "./naming.js";
+import type { AbortSignal } from "./signal.js";
 
 // ---------------------------------------------------------------------------------
 // What handlers are shown, and what they may answer
@@ -44,6 +45,8 @@ export interface ActionScope<C, P = unknown> extends Omit<GuardScope<C, P>, "con
   readonly context: C;
   /** Queues another event, to run after this step. */
   readonly raise: Raise;
+  /** Aborted when this action times out (HANDLER_TIMEOUT); made on first use. */
+  readonly signal: AbortSignal;
 }
 
 /** Queues another event to be handled after the current step finishes. */

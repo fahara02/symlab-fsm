@@ -7,6 +7,7 @@
 import type { ErrorInfo } from "../../core/result.js";
 import { State } from "../../model/behaviour.js";
 import { isOwn } from "../../model/definition.js";
+import type { Event } from "../../model/events/event.js";
 import { type AnyTransition, Transition } from "../../model/transitions/transition.js";
 import { signalEventsOf } from "../engine/plan.js";
 import { statesOf } from "./states-of.js";
@@ -38,7 +39,63 @@ export function definitionProblems<C, E extends ErrorInfo>(
     (rule): rule is AnyTransition<C, E> => isOwn(rule, Transition) && rule.problems.length === 0,
   );
   if (isOwn(initial, State)) problems.push(...sameNameProblems(initial, sound, moreStates));
+  problems.push(...shadowedTransitionProblems(sound));
   return [...new Set(problems)];
+}
+
+type OpenRules<C, E extends ErrorInfo> = Map<State<C, E>, Map<Event<unknown>, AnyTransition<C, E>>>;
+
+/**
+ * A rule after an unconditional rule for the same state and event can never fire: the
+ * first one always wins. That is always a mistake in a definition.
+ */
+function shadowedTransitionProblems<C, E extends ErrorInfo>(transitions: readonly AnyTransition<C, E>[]): string[] {
+  const problems: string[] = [];
+  const unconditional: OpenRules<C, E> = new Map();
+  for (const rule of transitions) {
+    const trigger = rule.trigger as Event<unknown>;
+    const shadowed = shadowedSources(unconditional, rule, trigger);
+    if (shadowed.length > 0) problems.push(shadowedProblem(rule, shadowed, unconditional, trigger));
+    rememberUnconditional(unconditional, rule, trigger);
+  }
+  return problems;
+}
+
+/** Sources of `rule` already covered by an unconditional rule for the same event. */
+function shadowedSources<C, E extends ErrorInfo>(
+  unconditional: OpenRules<C, E>,
+  rule: AnyTransition<C, E>,
+  trigger: Event<unknown>,
+): State<C, E>[] {
+  return rule.sources.filter((source) => unconditional.get(source)?.has(trigger));
+}
+
+function shadowedProblem<C, E extends ErrorInfo>(
+  rule: AnyTransition<C, E>,
+  shadowed: readonly State<C, E>[],
+  unconditional: OpenRules<C, E>,
+  trigger: Event<unknown>,
+): string {
+  const from =
+    shadowed.length < rule.sources.length ? ` from ${shadowed.map((state) => `"${state.name}"`).join(", ")}` : "";
+  const earlier = unconditional.get(shadowed[0] as State<C, E>)?.get(trigger)?.name ?? "another rule";
+  return `Transition "${rule.name}" can never fire${from}: "${earlier}" on the same event has no guard.`;
+}
+
+function rememberUnconditional<C, E extends ErrorInfo>(
+  unconditional: OpenRules<C, E>,
+  rule: AnyTransition<C, E>,
+  trigger: Event<unknown>,
+): void {
+  if (rule.guard !== null) return;
+  for (const source of rule.sources) {
+    let byEvent = unconditional.get(source);
+    if (!byEvent) {
+      byEvent = new Map<Event<unknown>, AnyTransition<C, E>>();
+      unconditional.set(source, byEvent);
+    }
+    if (!byEvent.has(trigger)) byEvent.set(trigger, rule);
+  }
 }
 
 /**

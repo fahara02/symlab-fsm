@@ -95,7 +95,7 @@ function isErrorInfo(value: unknown): value is ErrorInfo {
  * Every reason the library itself can give for refusing or failing.
  *
  *   Your definition       INVALID_DEFINITION, FOLLOW_INVALID
- *   Your request          INVALID_REQUEST, INVALID_DATA, UNKNOWN_EVENT
+ *   Your request          INVALID_REQUEST, INVALID_DATA, UNKNOWN_EVENT, QUEUE_FULL
  *   The machine's state   NOT_STARTED, ALREADY_STARTED, STOPPED, FINAL_STATE
  *   The rules             NO_TRANSITION, GUARD_REJECTED
  *   Your handlers         HANDLER_THREW, HANDLER_TIMEOUT, INVALID_HANDLER_RESULT
@@ -110,6 +110,7 @@ export type FsmErrorCode =
   | "INVALID_REQUEST"
   | "INVALID_DATA"
   | "UNKNOWN_EVENT"
+  | "QUEUE_FULL"
   | "NOT_STARTED"
   | "ALREADY_STARTED"
   | "STOPPED"
