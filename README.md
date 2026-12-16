@@ -536,3 +536,7 @@ list of codes) sit just above the first function that uses them.
 | `benchmarks/` | speed and memory measurements, and how they are measured                                                                                    |
 | `docs/`       | `uml.md`: UML concepts, the library's choices, and its limits                                                                               |
 | `tools/`      | lint, format and typecheck settings, the lab server and the lab check                                                                       |
+
+## License
+
+MIT © fahara02. See [LICENSE](./LICENSE).
