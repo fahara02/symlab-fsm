@@ -59,10 +59,10 @@ test("a delay or timeout longer than a clock can wait is a definition mistake", 
   const tooLong = Number("3000000000");
 
   const late = machine("M", { initial: a, context: {}, transitions: [from(a).on(after(tooLong)).to(a)] });
-  const customer = machine("M", { initial: a, context: {}, timeoutMs: tooLong, transitions: [] });
+  const lingering = machine("M", { initial: a, context: {}, timeoutMs: tooLong, transitions: [] });
 
   assert.match(expectError(late).message, /from 1 to 2147483647/);
-  assert.match(expectError(customer).message, /at most 2147483647 ms/);
+  assert.match(expectError(lingering).message, /at most 2147483647 ms/);
 });
 
 test("actions() names the methods of a class, and calls them on their object", async () => {
